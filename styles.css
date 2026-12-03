@@ -258,3 +258,41 @@
     padding: 14px 4px;
   }
 }
+
+/* Premium polish and faster first paint */
+:root {
+  --deep: #082b63;
+  --blue: #12458c;
+  --gold: #f2b705;
+}
+.brand img,
+.hero-logo {
+  display: block;
+  flex: 0 0 auto;
+  background: #fff;
+}
+.brand img { width: 42px; height: 42px; }
+.hero-logo { width: 85px; height: 85px; }
+.hero h1 em,
+.stats strong,
+.countdown-grid strong { color: var(--gold); }
+.hero-actions .button-gold {
+  background: var(--gold);
+  color: var(--deep);
+}
+.hero-actions .button-gold:hover {
+  background: #ffd447;
+  color: #061d43;
+  box-shadow: 0 8px 22px #0003;
+}
+.stats > div { backdrop-filter: none; }
+.countdown-section { backdrop-filter: none; }
+.join-card { box-shadow: 0 18px 50px #031b3d30; }
+.join-card input[type="file"] { padding: 9px; background: #fff; }
+.join-card button:disabled { opacity: .65; cursor: wait; transform: none; }
+.form-message { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+:root { --green: #b48608; }
+.countdown-label { color: var(--gold); }

@@ -82,8 +82,8 @@ begin
 end;
 $$;
 
-revoke all on function public.register_camp_member(text,text,text,text,text) from public;
-grant execute on function public.register_camp_member(text,text,text,text,text) to anon, authenticated;
+revoke all on function public.register_camp_member(text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.register_camp_member(text,text,text,text,text) to service_role;
 
 alter table public.members enable row level security;
 alter table public.member_private enable row level security;

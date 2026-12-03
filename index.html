@@ -7,10 +7,11 @@
   <title>LUMS Beginner Cricket Camp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="assets/camp-badge.webp" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="styles.css">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
@@ -19,7 +20,7 @@
 <body>
 <header class="site-header">
   <nav class="container nav">
-    <a class="brand" href="#home"><img id="brandLogo" src="lums-logo.png" alt="LUMS logo"><span>LUMS <b>Beginner Camp</b></span></a>
+    <a class="brand" href="#home"><img id="brandLogo" src="assets/camp-badge.webp" width="42" height="42" decoding="async" fetchpriority="high" alt="LUMS Beginner Cricket Camp badge"><span>LUMS <b>Beginner Camp</b></span></a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
     <div class="nav-links" id="navLinks">
       <a href="#about">About</a><a href="#fixtures">Fixtures</a><a href="#squad">Squad</a><a href="#join">Join us</a>
@@ -32,7 +33,7 @@
 <section class="hero" id="home">
   <div class="hero-overlay"></div>
   <div class="container hero-content">
-    <img id="heroLogo" class="hero-logo" src="lums-logo.png" alt="LUMS logo">
+    <img id="heroLogo" class="hero-logo" src="assets/camp-badge.webp" width="85" height="85" decoding="async" fetchpriority="high" alt="LUMS Beginner Cricket Camp badge">
     <span class="eyebrow">NEW PLAYERS WELCOME</span>
     <h1 id="heroTitle">LUMS <em>Beginner</em> Camp</h1>
     <p class="hero-kicker" id="heroSubtitle">CRICKET TEAM</p>
@@ -101,27 +102,21 @@
       </div>
       <label>Student email<input id="email" name="email" type="email" required autocomplete="email"></label>
       <label>Playing role
-        <select id="role" name="role" required><option value="Batsman">Batsman</option><option value="Bowler">Bowler</option><option value="All-rounder">All-rounder</option><option value="Wicketkeeper">Wicketkeeper</option><option value="Beginner / not sure">Beginner / not sure</option></select>
+        <select id="role" name="role" required><option value="Beginner / not sure">Beginner / not sure</option><option value="Batsman">Batsman</option><option value="Bowler">Bowler</option><option value="All-rounder">All-rounder</option><option value="Wicketkeeper">Wicketkeeper</option></select>
       </label>
-
-      <label>Profile picture
-        <input
-          id="memberPhoto"
-          name="memberPhoto"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-        >
+      <label>Profile picture (optional)
+        <input id="memberPhoto" name="memberPhoto" type="file" accept="image/jpeg,image/png,image/webp">
       </label>
-
       <p class="small-note">
-        Use a JPG, PNG or WebP image (maximum 5 MB).
-        Please only upload a picture you have permission to share.
-      </p>
+  Use a JPG, PNG or WebP image (maximum 5 MB).
+  Please only upload a picture you have permission to share.
+</p>
 
 <div class="cf-turnstile"
      data-sitekey="0x4AAAAAAF-JfD40CFhIl3pt"
      data-theme="light">
 </div>
+
 
 <button class="button button-gold" type="submit">
   Submit registration
@@ -222,5 +217,3 @@
 </dialog>
 </body>
 </html>
-
-
