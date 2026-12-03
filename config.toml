@@ -1,0 +1,3 @@
+[functions.register-camp-member]
+# Public endpoint; every request must pass server-side Cloudflare Turnstile validation.
+verify_jwt = false

@@ -6,7 +6,7 @@ const SUPABASE_URL = "https://qglxkwbcvpgshwdfnjxa.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_U1wd_QPG0kR4C6TJPupk2g_uYsqSe9L";
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
-const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const db = configured && window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = id => document.getElementById(id);
 const state = { members: [], fixtures: [], settings: {}, practice: {}, session: null };
 const defaultSettings = {
@@ -32,21 +32,25 @@ function setBusy(button,busy,label){if(!button)return;if(busy){button.dataset.ol
 function requireDb(){if(!db){alert("Connect Supabase first. Follow SETUP.md and add your project URL and anon key in app.js.");return false}return true}
 
 async function loadPublicData(){
-  if(!requireDb())return;
+  // Keep the page usable even if the database is temporarily unavailable.
+  if(!db){
+    console.warn("Supabase is unavailable. Showing the built-in camp content.");
+    renderSite();renderFixtures();renderSquad();startTournamentCountdown();
+    return false;
+  }
   const [members,fixtures,settings,practice]=await Promise.all([
     db.from("members").select("id,name,role,photo_url,created_at").order("created_at",{ascending:true}),
     db.from("fixtures").select("*").order("match_date",{ascending:true}),
     db.from("site_settings").select("value").eq("key","main").maybeSingle(),
     db.from("site_settings").select("value").eq("key","practice").maybeSingle()
   ]);
-  for(const r of [members,fixtures,settings,practice])if(r.error)console.error(r.error);
-  state.members=members.data||[];state.fixtures=fixtures.data||[];
-  state.settings={...defaultSettings,...(settings.data?.value||{})};
-  state.practice={...defaultPractice,...(practice.data?.value||{})};
-  renderSite();
-renderFixtures();
-renderSquad();
-startTournamentCountdown();
+  for(const r of [members,fixtures,settings,practice])if(r.error)console.error("Camp data load:",r.error);
+  state.members=members.error?[]:(members.data||[]);
+  state.fixtures=fixtures.error?[]:(fixtures.data||[]);
+  state.settings={...defaultSettings,...(settings.error?{}:(settings.data?.value||{}))};
+  state.practice={...defaultPractice,...(practice.error?{}:(practice.data?.value||{}))};
+  renderSite();renderFixtures();renderSquad();startTournamentCountdown();
+  return true;
 }
 function renderSite(){
   const s=state.settings,p=state.practice;
@@ -67,7 +71,9 @@ document.documentElement.style.setProperty("--about-text",s.about_text_color||"#
 document.documentElement.style.setProperty("--about-card",s.about_card_color||"#ffffff");
 document.documentElement.style.setProperty("--about-card-heading",s.about_card_heading_color||"#0b1f3a");
 document.documentElement.style.setProperty("--about-accent",s.about_accent_color||"#168447");
-  if(s.logo_url){$("brandLogo").src=s.logo_url;$("heroLogo").src=s.logo_url}
+  const logo=s.logo_url||"assets/camp-badge.webp";
+  if($("brandLogo").getAttribute("src")!==logo)$("brandLogo").src=logo;
+  if($("heroLogo").getAttribute("src")!==logo)$("heroLogo").src=logo;
   document.title=s.hero_title||"LUMS Beginner Cricket Camp";
 }
 function renderFixtures(){
@@ -87,122 +93,58 @@ function renderSquad(){
 }
 async function uploadImage(file,bucket,folder){
   if(!file)return null;
-  if(!file.type.startsWith("image/"))throw new Error("Please choose an image file.");
+  const allowedTypes=["image/jpeg","image/png","image/webp"];
+  if(!allowedTypes.includes(file.type))throw new Error("Please choose a JPG, PNG or WebP image.");
   if(file.size>5*1024*1024)throw new Error("Image must be 5 MB or smaller.");
   const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
   const path=`${folder}/${crypto.randomUUID()}.${ext}`;
   const {error}=await db.storage.from(bucket).upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-if (error) throw error;
-
-  try {
-    responseText = await error.context.clone().text();
-  } catch (e) {
-    responseText = error.message;
-  }
-
-  console.error("Edge Function response:", responseText);
-  throw new Error(responseText || error.message);
-}
+  if(error)throw error;
   return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-
-
-$("joinForm").addEventListener("submit", async e => {
+$("joinForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  if (!requireDb()) return;
+  if(!requireDb())return;
+  const button=e.submitter;
+  setBusy(button,true,"Submitting registration…");
+  message("joinMessage","");
+  try{
+    const name=$("fullName").value.trim();
+    const lums_id=$("lumsId").value.trim();
+    const email=$("email").value.trim();
+    const role=$("role").value;
+    const photoInput=$("memberPhoto");
+    const file=photoInput?.files?.[0]||null;
+    if(name.length<2)throw new Error("Please enter your full name (at least 2 characters).");
+    if(!lums_id)throw new Error("Please enter your LUMS ID.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Please enter a valid student email address.");
 
-  const button = e.submitter;
-  setBusy(button, true, "Submitting…");
-  message("joinMessage", "");
-
-  try {
-    const name = $("fullName").value.trim();
-    const lums_id = $("lumsId").value.trim();
-    const email = $("email").value.trim();
-    const role = $("role").value;
-    const file = $("memberPhoto").files[0];
-
-    if (name.length < 2) throw new Error("Please enter your full name.");
-    if (!lums_id) throw new Error("Please enter your LUMS ID.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error("Please enter a valid email.");
+    // Turnstile is verified server-side in the same Edge Function that saves the record.
+    const captchaToken=window.turnstile?.getResponse?.();
+    if(!captchaToken)throw new Error("Please complete the security check before submitting.");
+    const photo_url=file?await uploadImage(file,"member-photos","members"):"";
+    const {data:registrationData,error:registrationError}=await db.functions.invoke("register-camp-member",{
+      body:{token:captchaToken,name,role,photo_url,lums_id,email}
+    });
+    if(registrationError){
+      let details=null;
+      try{details=await registrationError.context?.json?.()}catch(_error){}
+      throw new Error(details?.error||registrationError.message||"Registration could not be completed. Please try again.");
     }
-
-    const token = document.querySelector(
-      '[name="cf-turnstile-response"]'
-    )?.value;
-
-    if (!token) {
-      throw new Error("Please complete the CAPTCHA first.");
-    }
-
-    // Upload profile picture
-    const photo_url = file
-      ? await uploadImage(file, "member-photos", "members")
-      : "";
-
-    // Verify CAPTCHA and register through the Edge Function
-    const { data, error } = await db.functions.invoke(
-      "verify-turnstile",
-      {
-        body: {
-          token,
-          name,
-          role,
-          photo_url,
-          lums_id,
-          email
-        }
-      }
-    );
-
-    if (error) {
-  let details = "";
-
-  try {
-    if (error.context && typeof error.context.clone === "function") {
-      details = await error.context.clone().text();
-    }
-  } catch (e) {
-    console.error("Could not read Edge Function response:", e);
-  }
-
-  console.error("Registration server response:", details || error.message);
-  throw new Error(details || error.message);
-}
-
-    if (!data?.success) {
-      throw new Error(
-        data?.error || "Registration could not be completed."
-      );
-    }
+    if(!registrationData?.success)throw new Error(registrationData?.error||"Registration could not be completed. Please try again.");
 
     e.target.reset();
-    window.turnstile?.reset();
-
-    message(
-      "joinMessage",
-      "Thank you! Your registration has been received."
-    );
-
-    await loadPublicData();
-
-  } catch (err) {
-    console.error("Registration error:", err);
-    window.turnstile?.reset();
-
-    message(
-      "joinMessage",
-      err.message || "Registration could not be submitted.",
-      true
-    );
-  } finally {
-    setBusy(button, false);
+    message("joinMessage","Registration received successfully. Welcome to LUMS Beginner Camp!");
+    // A refresh failure must not make a successful registration look unsuccessful.
+    loadPublicData().catch(err=>console.warn("Registration succeeded, but the public list could not refresh:",err));
+  }catch(err){
+    message("joinMessage",err.message||"Registration could not be submitted. Please try again.",true);
+  }finally{
+    try{window.turnstile?.reset?.()}catch(_error){}
+    setBusy(button,false);
   }
 });
-
-
 
 $("menuBtn").onclick=()=>$("navLinks").classList.toggle("open");
 $("navLinks").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>$("navLinks").classList.remove("open")));
@@ -358,10 +300,17 @@ function updateTournamentCountdown() {
   message.textContent =
     `${event.match_date} · ${event.match_time || "Time to be announced"} · ${event.venue || "Venue to be announced"}`;
 }
+
 function startTournamentCountdown() {
   if (countdownInterval) clearInterval(countdownInterval);
- updateTournamentCountdown();
+
+  updateTournamentCountdown();
   countdownInterval = setInterval(updateTournamentCountdown, 1000);
 }
-if(configured)loadPublicData().catch(err=>console.error(err));
-else console.warn("Supabase is not configured. See SETUP.md.");
+
+
+state.settings={...defaultSettings};
+state.practice={...defaultPractice};
+renderSite();renderFixtures();renderSquad();startTournamentCountdown();
+if(db)loadPublicData().catch(err=>console.error("Could not load live camp data:",err));
+else console.warn("Supabase is not available. See SETUP.md.");
